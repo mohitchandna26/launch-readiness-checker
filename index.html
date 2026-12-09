@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Readiness Checker</title>
+<meta name="description" content="Check if a new payment method is ready to launch, from enrolment to settlement, disputes and risk.">
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1b2330;--muted:#5d6775;--line:#e3e7ed;--accent:#1f3a5f;--good:#1a7f4b;--mid:#b7791f;--bad:#c0392b;--chip:#eef2f7}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#171e27;--ink:#e6ebf2;--muted:#9aa5b4;--line:#2a3440;--accent:#8fb4e3;--good:#4cc38a;--mid:#e3b341;--bad:#ff7b72;--chip:#212b37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+header h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:24px;margin-top:24px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.side{position:static!important;order:-1}}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.sec h2{margin:0;padding:14px 16px;font-size:17px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.sec h2 span{font-size:13px;color:var(--muted);font-weight:500}
+.q{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.q .t{flex:1;min-width:0}
+.crit{display:inline-block;font-size:11px;font-weight:600;color:var(--bad);border:1px solid var(--bad);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.opts{display:flex;gap:4px;flex-shrink:0}
+.opts button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.opts button[aria-pressed=true][data-v="2"]{background:var(--good);border-color:var(--good);color:#fff}
+.opts button[aria-pressed=true][data-v="1"]{background:var(--mid);border-color:var(--mid);color:#fff}
+.opts button[aria-pressed=true][data-v="0"]{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (max-width:520px){.q{flex-direction:column;align-items:stretch}.opts button{flex:1}}
+.side{position:sticky;top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.score{font-size:44px;font-weight:700;color:var(--accent);line-height:1}
+.verdict{margin:8px 0 12px;font-weight:600}
+.bar{height:8px;background:var(--chip);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.gaps{margin:12px 0 0;padding-left:18px;font-size:14px}
+.gaps li{margin-bottom:6px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btns button{flex:1;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:8px;font:inherit;font-size:14px;cursor:pointer}
+.btns button.primary{background:var(--accent);color:var(--card)}
+footer{margin-top:32px;color:var(--muted);font-size:14px}
+footer a{color:var(--accent)}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Payment Method Launch Readiness Checker</h1>
+<p>Answer each question for the payment method you're launching. A method is ready when operations, finance and risk can run it without the project team. Items marked <span class="crit">critical</span> must be in place before a pilot.</p>
+</header>
+<div class="layout">
+<main id="q"></main>
+<aside class="side">
+<div class="card">
+<div class="muted">Readiness score</div>
+<div class="score" id="score">0%</div>
+<div class="verdict" id="verdict">Start answering to see your score.</div>
+<div class="muted" id="answered"></div>
+<div id="bars"></div>
+<div id="gapsWrap" hidden><div class="row" style="margin-top:16px"><strong style="color:var(--ink)">Top gaps to close</strong></div><ol class="gaps" id="gaps"></ol></div>
+<div class="btns"><button class="primary" id="copy">Copy summary</button><button id="reset">Reset</button></div>
+</div>
+</aside>
+</div>
+<footer>Built by <a href="https://github.com/mohitchandna26">Mohit Chandna</a> from <a href="https://github.com/mohitchandna26/payments-product-playbook/blob/main/frameworks/02-lpm-launch-checklist.md">Framework 02: Local payment method launch checklist</a>. Nothing you enter leaves your browser.</footer>
+</div>
+<script>
+const S=[
+["Commercial & strategy",[["Customer demand and revenue are known for this method",0],["Contract model is clear (merchant of record, payfac or processing only)",1],["Pricing covers scheme cost, margin and any incentives",0]]],
+["Merchant enrolment",[["Enrolment process is defined (API, portal or none needed)",1],["Merchant restrictions are documented (countries, industries)",1],["Customers can enrol merchants through your API",0],["Enrolment statuses and webhooks are defined",0]]],
+["Payment flows",[["All supported flows are built and tested (redirect, QR, app)",1],["Timeouts and failure messages are handled",0],["Recurring or one-click payments are scoped (or ruled out)",0]]],
+["Refunds",[["Full and partial refunds work end to end",1],["The refund window and post-settlement refunds are defined",0]]],
+["Disputes & chargebacks",[["The liability model is written down",1],["A dispute data feed exists (webhook, API or file)",1],["Alerts reach an owning team in under 1 hour",0],["The investigation and response workflow has owners",0]]],
+["Settlement & reconciliation",[["The settlement model and currency are confirmed",1],["Settlement files are processed automatically",0],["Reconciliation rules cover late and changed statuses",1]]],
+["Risk, legal & compliance",[["Risk classification is approved",1],["Privacy impact assessment is complete",0],["Transaction monitoring rules cover this method",1]]],
+["Operational readiness",[["Runbook, dashboards and alerts are live",1],["Support has macros and an escalation path to the scheme",0],["The method can be suspended per merchant",1],["Operations, finance and risk have signed off",1]]],
+["Go-to-market",[["Positioning and target merchants are defined",0],["Developer docs and sandbox are ready",1],["Pilot merchants and success criteria are agreed",0]]]];
+const A={};const $=id=>document.getElementById(id);
+const L=[["Yes","2"],["Partly","1"],["No","0"]];
+$("q").innerHTML=S.map((s,i)=>`<section class="sec"><h2>${s[0]}<span id="s${i}"></span></h2>${s[1].map((q,j)=>`<div class="q"><div class="t">${q[0]}${q[1]?'<span class="crit">critical</span>':''}</div><div class="opts" role="group" aria-label="${q[0]}">${L.map(l=>`<button type="button" data-k="${i}-${j}" data-v="${l[1]}" aria-pressed="false">${l[0]}</button>`).join('')}</div></div>`).join('')}</section>`).join('');
+$("bars").innerHTML=S.map((s,i)=>`<div class="row"><span>${s[0]}</span><span id="p${i}">–</span></div><div class="bar"><i id="b${i}"></i></div>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b)return;const k=b.dataset.k;A[k]=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));calc()});
+function calc(){let got=0,max=0,n=0,total=0,critNo=0,gaps=[];
+S.forEach((s,i)=>{let g=0,m=0,c=0;s[1].forEach((q,j)=>{total++;const w=q[1]?2:1,k=i+'-'+j;if(k in A){n++;g+=A[k]*w;m+=2*w;c++;if(A[k]<2)gaps.push({t:q[0],s:s[0],c:q[1],v:A[k]});if(q[1]&&A[k]===0)critNo++}});got+=g;max+=m;const p=m?Math.round(g/m*100):null;$("p"+i).textContent=p===null?'–':p+'%';$("b"+i).style.width=(p||0)+'%';$("s"+i).textContent=c+'/'+s[1].length});
+const sc=max?Math.round(got/max*100):0;$("score").textContent=sc+'%';$("answered").textContent=n+' of '+total+' answered';
+let v='Start answering to see your score.';if(n){v=critNo?`Not ready: ${critNo} critical item${critNo>1?'s':''} missing.`:sc>=85?'Ready to pilot.':sc>=60?'Ready with risks: close the gaps first.':'Not ready yet.'}$("verdict").textContent=v;
+gaps.sort((a,b)=>(b.c-a.c)||(a.v-b.v));const top=gaps.slice(0,5);$("gapsWrap").hidden=!top.length;$("gaps").innerHTML=top.map(g=>`<li>${g.t}${g.c?' <span class="crit">critical</span>':''}<div class="muted">${g.s} · ${g.v?'partly':'missing'}</div></li>`).join('');window._sum={sc,v,top}}
+$("reset").onclick=()=>{for(const k in A)delete A[k];document.querySelectorAll('.opts button').forEach(b=>b.setAttribute('aria-pressed','false'));calc()};
+$("copy").onclick=()=>{calc();const s=window._sum;const t=`Launch readiness: ${s.sc}%\n${s.v}\n\nTop gaps:\n${s.top.map((g,i)=>`${i+1}. ${g.t} (${g.s})`).join('\n')||'None'}`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("copy").textContent='Copied';setTimeout(()=>$("copy").textContent='Copy summary',1500)})};
+calc();
+</script>
+</body>
+</html>
